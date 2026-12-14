@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121212">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Իմ երաժշտությունը</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121212;--panel:#1c1c1c;--line:#2a2a2a;--ink:#f2f2f2;--dim:#9a9a9a;--acc:#ffd43b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Armenian",system-ui,sans-serif;padding-bottom:150px;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;min-height:44px;min-width:44px;border-radius:12px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{width:24px;height:24px;fill:currentColor;vertical-align:middle}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;align-items:center;gap:12px;padding:16px 0}
+h1{font-size:24px;font-weight:800;margin:0;flex:1;line-height:1.1}
+h1 b{color:var(--acc)}
+#q{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px}
+
+#now{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:8px 0 16px}
+#stage{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#2b2200,#121212 60%);border-radius:18px;overflow:hidden;display:grid;place-items:center}
+#stage iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cover{font-size:64px;font-weight:800;color:var(--acc);opacity:.9}
+#nowT{font-size:20px;font-weight:800;margin:0;line-height:1.2}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chips button{flex:none;background:var(--panel);border:1px solid var(--line);padding:0 16px;white-space:nowrap}
+.chips button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+
+.add{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.add input{flex:1 1 220px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px}
+.btn{background:var(--acc);color:#111;font-weight:600;padding:0 18px}
+.btn2{background:var(--panel);border:1px solid var(--line);padding:0 16px;display:inline-flex;align-items:center;gap:6px}
+#msg{color:var(--dim);font-size:14px;min-height:20px}
+
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+li .n{width:28px;text-align:center;color:var(--dim);font-size:14px}
+li .t{flex:1;cursor:pointer;padding:8px 0}
+li .t small{display:block;color:var(--dim);font-size:13px}
+li.on .t{color:var(--acc);font-weight:600}
+li .fav.on{color:var(--acc)}
+.empty{color:var(--dim);padding:24px 0;text-align:center}
+
+.bar{position:fixed;left:0;right:0;bottom:0;background:#181818ee;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.bar .wrap{display:grid;gap:4px}
+#pr{width:100%;accent-color:var(--acc);height:20px}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ctl .mid{display:flex;align-items:center;gap:4px}
+#pp{background:var(--acc);color:#111;border-radius:50%;width:56px;height:56px}
+.tog.on{color:var(--acc)}
+#bt{font-size:14px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+#bt span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+
+#sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}
+#sheet.open{display:flex}
+#sheet .box{background:var(--panel);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet h3{margin:0 0 8px;font-size:17px}
+#sheet .row{display:flex;width:100%;justify-content:space-between;align-items:center;padding:0 8px;text-align:start}
+#sheet .del{color:#ff6b6b}
+#imp{position:absolute;left:-9999px;width:200px;height:200px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Իմ <b>երաժշտությունը</b></h1>
+</header>
+<input id="q" type="search" placeholder="Որոնել իմ երգերում…" aria-label="Որոնում">
+
+<section id="now">
+  <div id="stage"><div id="cover">♪</div><div id="yt"></div></div>
+  <p id="nowT">Ընտրիր երգ</p>
+  <audio id="au"></audio>
+</section>
+
+<div class="chips" id="chips"></div>
+
+<div class="add">
+  <input id="link" placeholder="YouTube երգի կամ պլեյլիստի հղում" inputmode="url">
+  <button class="btn" id="addB">Ավելացնել</button>
+  <label class="btn2" role="button" tabindex="0">Ֆայլեր սարքից<input id="files" type="file" accept="audio/*" multiple hidden></label>
+</div>
+<div id="msg"></div>
+
+<ul id="songs"></ul>
+</div>
+
+<div class="bar">
+  <div class="wrap">
+    <input id="pr" type="range" min="0" max="1000" value="0" aria-label="Առաջընթաց">
+    <div id="bt"><span id="barT">—</span><span id="tm">0:00 / 0:00</span></div>
+    <div class="ctl">
+      <button class="tog" id="sh" aria-label="Խառը"><svg viewBox="0 0 24 24"><path d="M14 4h6v6l-2.3-2.3-4.3 4.3-1.4-1.4 4.3-4.3L14 4zM4 5.4 5.4 4 20 18.6V14h0v6h-6l2.3-2.3L4 5.4zM4 18.6l5-5 1.4 1.4-5 5L4 18.6z"/></svg></button>
+      <div class="mid">
+        <button id="pv" aria-label="Նախորդը"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+        <button id="pp" aria-label="Նվագել"><svg viewBox="0 0 24 24" id="ppI"><path d="M8 5v14l11-7z"/></svg></button>
+        <button id="nx" aria-label="Հաջորդը"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+      </div>
+      <button class="tog" id="rp" aria-label="Կրկնել"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg><b id="rp1" style="font-size:11px"></b></button>
+    </div>
+  </div>
+</div>
+
+<div id="sheet"><div class="box" id="sbox"></div></div>
+<div id="imp"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const K='imerg_v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={songs:[],lists:[]};
+try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.songs)S=d}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({songs:S.songs.filter(s=>!s.local),lists:S.lists}))}catch(e){}};
+const blobs={};
+let view='all',queue=[],cur=-1,shuffle=false,repeat=0,mode=null,yt=null,ytReady=false,pending=null,playing=false;
+const au=$('#au');
+const uid=()=>Math.random().toString(36).slice(2,10);
+const msg=t=>{$('#msg').textContent=t};
+
+function ytId(u){u=u.trim();const m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|music\.youtube\.com\/watch\?v=)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
+function listId(u){const m=u.match(/[?&]list=([\w-]+)/);return m?m[1]:null}
+
+async function title(id){
+  const url=encodeURIComponent('https://www.youtube.com/watch?v='+id);
+  for(const api of['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){
+    try{const r=await fetch(api+url);if(r.ok){const j=await r.json();if(j.title)return j.title}}catch(e){}
+  }
+  return null;
+}
+function addYT(id){
+  if(S.songs.some(s=>s.yt===id))return false;
+  const s={id:uid(),yt:id,t:'Բեռնվում է…',fav:false};
+  S.songs.push(s);
+  title(id).then(t=>{s.t=t||('YouTube · '+id);save();render()});
+  return true;
+}
+
+function visible(){
+  let a=S.songs;
+  if(view==='fav')a=a.filter(s=>s.fav);
+  else if(view!=='all'){const l=S.lists.find(l=>l.id===view);a=l?l.ids.map(i=>S.songs.find(s=>s.id===i)).filter(Boolean):[]}
+  const q=$('#q').value.trim().toLowerCase();
+  if(q)a=a.filter(s=>s.t.toLowerCase().includes(q));
+  return a;
+}
+
+function render(){
+  const ch=[['all','Բոլորը'],['fav','♥ Սիրելի'],...S.lists.map(l=>[l.id,l.name])];
+  $('#chips').innerHTML=ch.map(([id,n])=>`<button data-v="${esc(id)}" class="${view===id?'on':''}">${esc(n)}</button>`).join('')+'<button data-v="+new">+ Նոր պլեյլիստ</button>';
+  const a=visible(),cid=queue[cur];
+  $('#songs').innerHTML=a.length?a.map((s,i)=>`<li class="${s.id===cid?'on':''}" data-id="${s.id}">
+    <span class="n">${i+1}</span>
+    <span class="t">${esc(s.t)}<small>${s.local?'Ֆայլ սարքից':'YouTube'}</small></span>
+    <button class="fav ${s.fav?'on':''}" aria-label="Սիրելի">${s.fav?'♥':'♡'}</button>
+    <button class="more" aria-label="Ավելին">⋯</button></li>`).join('')
+    :`<li class="empty">${S.songs.length?'Այստեղ երգ չկա':'Դեռ երգ չկա։ Վերևում դիր YouTube-ի հղում կամ ընտրիր ֆայլեր։'}</li>`;
+}
+
+/* ---- playback ---- */
+function play(id,list){queue=list.map(s=>s.id);cur=queue.indexOf(id);load()}
+function load(){
+  const s=S.songs.find(x=>x.id===queue[cur]);if(!s)return;
+  $('#nowT').textContent=s.t;$('#barT').textContent=s.t;
+  if(s.local){
+    if(yt&&ytReady)yt.stopVideo();
+    mode='au';$('#cover').style.display='';$('#yt').style.visibility='hidden';
+    au.src=blobs[s.id];au.play().catch(()=>{});
+  }else{
+    au.pause();mode='yt';$('#cover').style.display='none';$('#yt').style.visibility='visible';
+    if(ytReady)yt.loadVideoById(s.yt);else pending=s.yt;
+  }
+  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:'Իմ երաժշտությունը'})}catch(e){}
+  render();
+}
+function next(auto){
+  if(!queue.length)return;
+  if(auto&&repeat===2)return load();
+  let i=shuffle?Math.floor(Math.random()*queue.length):cur+1;
+  if(i>=queue.length){if(auto&&repeat!==1){setPlay(false);return}i=0}
+  cur=i;load();
+}
+function prev(){
+  if(!queue.length)return;
+  if(pos()[0]>3)return seek(0);
+  cur=(cur-1+queue.length)%queue.length;load();
+}
+function pos(){
+  if(mode==='au')return[au.currentTime||0,au.duration||0];
+  if(mode==='yt'&&ytReady&&yt.getCurrentTime)return[yt.getCurrentTime()||0,yt.getDuration()||0];
+  return[0,0];
+}
+function seek(t){if(mode==='au')au.currentTime=t;else if(ytReady)yt.seekTo(t,true)}
+function toggle(){
+  if(cur<0){const a=visible();if(a.length)play(a[0].id,a);return}
+  if(mode==='au')au.paused?au.play():au.pause();
+  else if(ytReady)playing?yt.pauseVideo():yt.playVideo();
+}
+function setPlay(p){playing=p;$('#ppI').innerHTML=p?'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>'}
+const fmt=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+
+au.onplay=()=>setPlay(true);au.onpause=()=>setPlay(false);au.onended=()=>next(true);
+
+setInterval(()=>{const[c,d]=pos();if(d&&!dragging){$('#pr').value=Math.round(c/d*1000)}$('#tm').textContent=fmt(c)+' / '+fmt(d)},500);
+let dragging=false;
+$('#pr').addEventListener('input',()=>{dragging=true});
+$('#pr').addEventListener('change',()=>{const d=pos()[1];if(d)seek($('#pr').value/1000*d);dragging=false});
+
+/* ---- YouTube ---- */
+window.onYouTubeIframeAPIReady=()=>{
+  yt=new YT.Player('yt',{playerVars:{playsinline:1,rel:0},events:{
+    onReady:()=>{ytReady=true;if(pending){yt.loadVideoById(pending);pending=null}},
+    onStateChange:e=>{if(mode!=='yt')return;if(e.data===1)setPlay(true);if(e.data===2)setPlay(false);if(e.data===0){setPlay(false);next(true)}},
+    onError:()=>{msg('Այս երգը YouTube-ը թույլ չի տալիս նվագել այստեղ, անցնում եմ հաջորդին');setTimeout(()=>next(true),1500)}
+  }});
+};
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.body.appendChild(tag);
+const warn='⚠ YouTube-ը այստեղ չի աշխատում։ Հավելվածը պետք է բացել կայքից (GitHub Pages), ոչ թե ֆայլից կամ չատի նախադիտումից։';
+if(!/^https?:$/.test(location.protocol))msg(warn);
+setTimeout(()=>{if(!ytReady)msg(warn)},8000);
+
+function importList(lid){
+  msg('Պլեյլիստը բեռնվում է…');
+  $('#imp').innerHTML='<div id="impP"></div>';
+  const p=new YT.Player('impP',{width:200,height:200,events:{onReady:()=>{
+    p.cuePlaylist({listType:'playlist',list:lid});
+    let n=0;const t=setInterval(()=>{
+      const ids=p.getPlaylist&&p.getPlaylist();
+      if(ids&&ids.length){clearInterval(t);let c=0;ids.forEach(id=>{if(addYT(id))c++});save();render();msg(`Ավելացավ ${c} երգ`);p.destroy()}
+      else if(++n>30){clearInterval(t);msg('Պլեյլիստը չգտնվեց։ Ստուգիր, որ այն Public կամ Unlisted է');p.destroy()}
+    },500);
+  }}});
+}
+
+/* ---- events ---- */
+$('#addB').onclick=()=>{
+  const v=$('#link').value;if(!v.trim())return;
+  const l=listId(v),id=ytId(v);
+  if(l&&!ytReady){msg('YouTube-ը դեռ չի բեռնվել։ '+warn)}
+  else if(l){importList(l)}
+  else if(id){msg(addYT(id)?'Երգը ավելացավ':'Այս երգն արդեն կա');save();render()}
+  else msg('Հղումը չճանաչվեց։ Պատճենիր YouTube-ից «Share» կոճակով');
+  $('#link').value='';
+};
+$('#link').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addB').click()});
+$('#files').onchange=e=>{
+  for(const f of e.target.files){const id=uid();blobs[id]=URL.createObjectURL(f);S.songs.push({id,t:f.name.replace(/\.[^.]+$/,''),local:true,fav:false})}
+  msg('Ֆայլերը ավելացան (դրանք մնում են մինչև էջը փակելը)');render();e.target.value='';
+};
+$('#q').oninput=render;
+$('#chips').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v==='+new'){const n=prompt('Պլեյլիստի անունը');if(n&&n.trim()){const l={id:'L'+uid(),name:n.trim(),ids:[]};S.lists.push(l);view=l.id;save()}}
+  else view=b.dataset.v;
+  render();
+};
+$('#songs').onclick=e=>{
+  const li=e.target.closest('li[data-id]');if(!li)return;
+  const s=S.songs.find(x=>x.id===li.dataset.id);
+  if(e.target.closest('.fav')){s.fav=!s.fav;save();render()}
+  else if(e.target.closest('.more'))openSheet(s);
+  else play(s.id,visible());
+};
+function openSheet(s){
+  $('#sbox').innerHTML=`<h3>${esc(s.t)}</h3>`+
+    (S.lists.length?S.lists.map(l=>`<button class="row" data-l="${l.id}"><span>${esc(l.name)}</span><span>${l.ids.includes(s.id)?'✓':'+'}</span></button>`).join(''):'<p style="color:var(--dim)">Պլեյլիստ դեռ չկա, ստեղծիր «+ Նոր պլեյլիստ»-ով</p>')+
+    (view.startsWith('L')?'<button class="row" data-x="out">Հանել այս պլեյլիստից</button>':'')+
+    '<button class="row del" data-x="del">Ջնջել երգը</button><button class="row" data-x="close">Փակել</button>';
+  $('#sheet').classList.add('open');
+  $('#sbox').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.l){const l=S.lists.find(x=>x.id===b.dataset.l);l.ids.includes(s.id)?l.ids=l.ids.filter(i=>i!==s.id):l.ids.push(s.id);save();openSheet(s);render();return}
+    if(b.dataset.x==='out'){const l=S.lists.find(x=>x.id===view);l.ids=l.ids.filter(i=>i!==s.id)}
+    if(b.dataset.x==='del'){S.songs=S.songs.filter(x=>x.id!==s.id);S.lists.forEach(l=>l.ids=l.ids.filter(i=>i!==s.id))}
+    save();render();$('#sheet').classList.remove('open');
+  };
+}
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('open')};
+$('#pp').onclick=toggle;$('#nx').onclick=()=>next(false);$('#pv').onclick=prev;
+$('#sh').onclick=()=>{shuffle=!shuffle;$('#sh').classList.toggle('on',shuffle)};
+$('#rp').onclick=()=>{repeat=(repeat+1)%3;$('#rp').classList.toggle('on',repeat>0);$('#rp1').textContent=repeat===2?'1':''};
+if('mediaSession' in navigator)try{
+  navigator.mediaSession.setActionHandler('nexttrack',()=>next(false));
+  navigator.mediaSession.setActionHandler('previoustrack',prev);
+}catch(e){}
+
+render();
+}
+</script>
+</body>
+</html>
