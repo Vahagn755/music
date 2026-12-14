@@ -27,6 +27,7 @@ h1 b{color:var(--acc)}
 #now{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:8px 0 16px}
 #stage{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#2b2200,#121212 60%);border-radius:18px;overflow:hidden;display:grid;place-items:center}
 #stage iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
 #cover{font-size:64px;font-weight:800;color:var(--acc);opacity:.9}
 #nowT{font-size:20px;font-weight:800;margin:0;line-height:1.2}
 
@@ -42,6 +43,7 @@ h1 b{color:var(--acc)}
 
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+li img,li .ph{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:#2b2200;display:grid;place-items:center;color:var(--acc)}
 li .n{width:28px;text-align:center;color:var(--dim);font-size:14px}
 li .t{flex:1;cursor:pointer;padding:8px 0}
 li .t small{display:block;color:var(--dim);font-size:13px}
@@ -76,8 +78,8 @@ li .fav.on{color:var(--acc)}
 <input id="q" type="search" placeholder="Որոնել իմ երգերում…" aria-label="Որոնում">
 
 <section id="now">
-  <div id="stage"><div id="cover">♪</div><div id="yt"></div></div>
-  <p id="nowT">Ընտրիր երգ</p>
+  <div id="stage"><div id="cover">♪</div><img id="cimg" alt=""><div id="yt"></div></div>
+  <p id="nowT">Ընտրիր երգ</p><p id="nowA" style="margin:-8px 0 0;color:var(--dim)"></p>
   <audio id="au"></audio>
 </section>
 
@@ -112,6 +114,7 @@ li .fav.on{color:var(--acc)}
 <div id="sheet"><div class="box" id="sbox"></div></div>
 <div id="imp"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -119,8 +122,16 @@ const K='imerg_v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={songs:[],lists:[]};
 try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.songs)S=d}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify({songs:S.songs.filter(s=>!s.local),lists:S.lists}))}catch(e){}};
-const blobs={};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({songs:S.songs,lists:S.lists}))}catch(e){}};
+const blobs={},covers={};
+const DB=new Promise((res,rej)=>{try{const r=indexedDB.open('imerg',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const tx=(m,fn)=>DB.then(db=>new Promise((res,rej)=>{const t=db.transaction('f',m),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+const putF=(k,v)=>tx('readwrite',o=>o.put(v,k)).catch(()=>{});
+const getF=k=>tx('readonly',o=>o.get(k)).catch(()=>null);
+const delF=k=>tx('readwrite',o=>o.delete(k)).catch(()=>{});
+const toURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(null);f.readAsDataURL(b)});
+function tags(f){return new Promise(r=>{if(!window.jsmediatags)return r({});try{jsmediatags.read(f,{onSuccess:x=>r(x.tags||{}),onError:()=>r({})})}catch(e){r({})}})}
+async function loadCover(s){if(s.hc&&!covers[s.id]){const b=await getF('c'+s.id);if(b){covers[s.id]=await toURL(b);render()}}}
 let view='all',queue=[],cur=-1,shuffle=false,repeat=0,mode=null,yt=null,ytReady=false,pending=null,playing=false;
 const au=$('#au');
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -158,8 +169,8 @@ function render(){
   $('#chips').innerHTML=ch.map(([id,n])=>`<button data-v="${esc(id)}" class="${view===id?'on':''}">${esc(n)}</button>`).join('')+'<button data-v="+new">+ Նոր պլեյլիստ</button>';
   const a=visible(),cid=queue[cur];
   $('#songs').innerHTML=a.length?a.map((s,i)=>`<li class="${s.id===cid?'on':''}" data-id="${s.id}">
-    <span class="n">${i+1}</span>
-    <span class="t">${esc(s.t)}<small>${s.local?'Ֆայլ սարքից':'YouTube'}</small></span>
+    ${covers[s.id]?`<img src="${covers[s.id]}" alt="">`:s.yt?`<img src="https://i.ytimg.com/vi/${esc(s.yt)}/default.jpg" alt="">`:'<span class="ph">♪</span>'}
+    <span class="t">${esc(s.t)}<small>${esc(s.a||(s.local?'Ֆայլ սարքից':'YouTube'))}</small></span>
     <button class="fav ${s.fav?'on':''}" aria-label="Սիրելի">${s.fav?'♥':'♡'}</button>
     <button class="more" aria-label="Ավելին">⋯</button></li>`).join('')
     :`<li class="empty">${S.songs.length?'Այստեղ երգ չկա':'Դեռ երգ չկա։ Վերևում դիր YouTube-ի հղում կամ ընտրիր ֆայլեր։'}</li>`;
@@ -167,18 +178,24 @@ function render(){
 
 /* ---- playback ---- */
 function play(id,list){queue=list.map(s=>s.id);cur=queue.indexOf(id);load()}
-function load(){
+async function load(){
   const s=S.songs.find(x=>x.id===queue[cur]);if(!s)return;
-  $('#nowT').textContent=s.t;$('#barT').textContent=s.t;
+  $('#nowT').textContent=s.t;$('#nowA').textContent=s.a||'';$('#barT').textContent=s.t;
   if(s.local){
     if(yt&&ytReady)yt.stopVideo();
-    mode='au';$('#cover').style.display='';$('#yt').style.visibility='hidden';
+    mode='au';$('#yt').style.visibility='hidden';
+    if(!blobs[s.id]){const b=await getF(s.id);if(!b){msg('Ֆայլը չգտնվեց, ավելացրու նորից');return}blobs[s.id]=URL.createObjectURL(b)}
+    await loadCover(s);
+    const c=covers[s.id];$('#cimg').src=c||'';$('#cimg').style.display=c?'block':'none';$('#cover').style.display=c?'none':'';
     au.src=blobs[s.id];au.play().catch(()=>{});
   }else{
-    au.pause();mode='yt';$('#cover').style.display='none';$('#yt').style.visibility='visible';
+    au.pause();mode='yt';$('#cover').style.display='none';$('#cimg').style.display='none';$('#yt').style.visibility='visible';
     if(ytReady)yt.loadVideoById(s.yt);else pending=s.yt;
   }
-  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:'Իմ երաժշտությունը'})}catch(e){}
+  if('mediaSession' in navigator)try{
+    const art=covers[s.id]||(s.yt?'https://i.ytimg.com/vi/'+s.yt+'/hqdefault.jpg':null);
+    navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a||'',album:'Իմ երաժշտությունը',artwork:art?[{src:art,sizes:'512x512'}]:[]});
+  }catch(e){}
   render();
 }
 function next(auto){
@@ -209,7 +226,8 @@ const fmt=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(
 
 au.onplay=()=>setPlay(true);au.onpause=()=>setPlay(false);au.onended=()=>next(true);
 
-setInterval(()=>{const[c,d]=pos();if(d&&!dragging){$('#pr').value=Math.round(c/d*1000)}$('#tm').textContent=fmt(c)+' / '+fmt(d)},500);
+setInterval(()=>{const[c,d]=pos();if(d&&!dragging){$('#pr').value=Math.round(c/d*1000)}$('#tm').textContent=fmt(c)+' / '+fmt(d);
+  if(mode==='au'&&d&&isFinite(d)&&'mediaSession' in navigator&&navigator.mediaSession.setPositionState)try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(c,d),playbackRate:1})}catch(e){}},1000);
 let dragging=false;
 $('#pr').addEventListener('input',()=>{dragging=true});
 $('#pr').addEventListener('change',()=>{const d=pos()[1];if(d)seek($('#pr').value/1000*d);dragging=false});
@@ -251,9 +269,19 @@ $('#addB').onclick=()=>{
   $('#link').value='';
 };
 $('#link').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addB').click()});
-$('#files').onchange=e=>{
-  for(const f of e.target.files){const id=uid();blobs[id]=URL.createObjectURL(f);S.songs.push({id,t:f.name.replace(/\.[^.]+$/,''),local:true,fav:false})}
-  msg('Ֆայլերը ավելացան (դրանք մնում են մինչև էջը փակելը)');render();e.target.value='';
+$('#files').onchange=async e=>{
+  const fs=[...e.target.files];e.target.value='';let n=0;
+  for(const f of fs){
+    msg(`Ավելացնում եմ ${++n}/${fs.length}…`);
+    const id=uid(),tg=await tags(f);
+    const base=f.name.replace(/\.[^.]+$/,''),m=base.split(/\s+[-–—]\s+/);
+    const s={id,t:tg.title||(m.length>1?m.slice(1).join(' - '):base),a:tg.artist||(m.length>1?m[0]:''),local:true,fav:false};
+    blobs[id]=URL.createObjectURL(f);await putF(id,f);
+    const p=tg.picture;
+    if(p&&p.data){const b=new Blob([new Uint8Array(p.data)],{type:p.format||'image/jpeg'});await putF('c'+id,b);covers[id]=await toURL(b);s.hc=true}
+    S.songs.push(s);
+  }
+  save();render();msg(`Ավելացավ ${fs.length} ֆայլ`);
 };
 $('#q').oninput=render;
 $('#chips').onclick=e=>{
@@ -279,7 +307,7 @@ function openSheet(s){
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.l){const l=S.lists.find(x=>x.id===b.dataset.l);l.ids.includes(s.id)?l.ids=l.ids.filter(i=>i!==s.id):l.ids.push(s.id);save();openSheet(s);render();return}
     if(b.dataset.x==='out'){const l=S.lists.find(x=>x.id===view);l.ids=l.ids.filter(i=>i!==s.id)}
-    if(b.dataset.x==='del'){S.songs=S.songs.filter(x=>x.id!==s.id);S.lists.forEach(l=>l.ids=l.ids.filter(i=>i!==s.id))}
+    if(b.dataset.x==='del'){delF(s.id);delF('c'+s.id);S.songs=S.songs.filter(x=>x.id!==s.id);S.lists.forEach(l=>l.ids=l.ids.filter(i=>i!==s.id))}
     save();render();$('#sheet').classList.remove('open');
   };
 }
@@ -288,11 +316,15 @@ $('#pp').onclick=toggle;$('#nx').onclick=()=>next(false);$('#pv').onclick=prev;
 $('#sh').onclick=()=>{shuffle=!shuffle;$('#sh').classList.toggle('on',shuffle)};
 $('#rp').onclick=()=>{repeat=(repeat+1)%3;$('#rp').classList.toggle('on',repeat>0);$('#rp1').textContent=repeat===2?'1':''};
 if('mediaSession' in navigator)try{
-  navigator.mediaSession.setActionHandler('nexttrack',()=>next(false));
-  navigator.mediaSession.setActionHandler('previoustrack',prev);
+  const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
+  h('play',()=>{mode==='au'?au.play():ytReady&&yt.playVideo()});
+  h('pause',()=>{mode==='au'?au.pause():ytReady&&yt.pauseVideo()});
+  h('nexttrack',()=>next(false));h('previoustrack',prev);
+  h('seekto',d=>seek(d.seekTime));h('seekbackward',null);h('seekforward',null);
 }catch(e){}
 
 render();
+S.songs.filter(s=>s.hc).forEach(loadCover);
 }
 </script>
 </body>
